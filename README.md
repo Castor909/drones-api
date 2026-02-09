@@ -205,9 +205,99 @@ El seeder incluye OUIs de los siguientes fabricantes:
 - Espressif Inc. (común en drones DIY)
 - Raspberry Pi Foundation (drones DIY)
 
+## Ejemplos de Uso (cURL)
+
+### 1. Obtener lista de fabricantes
+```bash
+curl -X GET http://localhost:8080/api/v1/manufacturers
+```
+
+### 2. Obtener estadísticas
+```bash
+curl -X GET http://localhost:8080/api/v1/stats
+```
+
+### 3. Crear una nueva detección
+```bash
+curl -X POST http://localhost:8080/api/v1/detections \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mac": "60:60:1F:AA:BB:CC",
+    "rssi": -50,
+    "sensor_location": "Aula 301",
+    "timestamp": "2026-02-09T16:50:00Z"
+  }'
+```
+
+### 4. Obtener todas las detecciones
+```bash
+curl -X GET http://localhost:8080/api/v1/detections
+```
+
+### 5. Obtener últimas 5 detecciones
+```bash
+curl -X GET http://localhost:8080/api/v1/detections/latest
+```
+
+### 6. Obtener detecciones paginadas (con filtros)
+```bash
+# Página 1, 20 elementos por página
+curl -X GET "http://localhost:8080/api/v1/detections?page=1&limit=20"
+
+# Filtrar por fabricante ID
+curl -X GET "http://localhost:8080/api/v1/detections?manufacturer_id=1"
+
+# Filtrar por ubicación
+curl -X GET "http://localhost:8080/api/v1/detections?location=Aula"
+```
+
 ## Colección Postman
 
 Importa el archivo `Drone_Detection_API.postman_collection.json` en Postman para probar todos los endpoints.
+
+## Guía de Integración para Frontend
+
+El frontend debe hacer peticiones a los siguientes endpoints:
+
+### Para el Dashboard (Visualización)
+- **GET /api/v1/stats** - Obtener estadísticas generales
+- **GET /api/v1/detections/latest** - Obtener últimas detecciones
+- **GET /api/v1/manufacturers** - Obtener lista de fabricantes
+
+### Para Gestión de Detecciones
+- **GET /api/v1/detections?page=X&limit=Y** - Obtener paginado
+- **GET /api/v1/detections?manufacturer_id=X** - Filtrar por fabricante
+- **GET /api/v1/detections?location=X** - Filtrar por ubicación
+
+### Headers Requeridos
+```
+Content-Type: application/json
+```
+
+### Códigos de Respuesta HTTP
+- **200 OK** - Solicitud exitosa
+- **201 Created** - Recurso creado exitosamente
+- **400 Bad Request** - Error de validación (revisar campo `messages`)
+- **500 Internal Server Error** - Error del servidor
+
+## Solución de Problemas
+
+### Error: "database... does not exist"
+**Solución:** Ejecutar:
+```bash
+touch writable/database.sqlite
+php spark migrate --all
+php spark db:seed ManufacturerSeeder
+```
+
+### Error: "CORS policy"
+Esto ocurre cuando el frontend está en dominio diferente. La API tiene CORS configurado para permitir solicitudes.
+
+### Error de validación en POST /detections
+Verificar que:
+- `mac` tenga formato correcto: `XX:XX:XX:XX:XX:XX`
+- `rssi` sea un número entero (-100 a 0)
+- `timestamp` esté en formato ISO 8601: `2026-02-09T16:50:00Z`
 
 ## Comandos Útiles
 
